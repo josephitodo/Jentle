@@ -33,6 +33,36 @@ const { handleGroup } = require("./commands/group")
 
 const OWNER_NUMBER = "2348106184386"
 
+const fs = require("fs")
+
+// The WhatsApp encryption library prints a full session dump to the
+// console every time a session closes. On hosts with a small console
+// log this buries everything else, so drop just those dumps.
+const _consoleLog = console.log.bind(console)
+console.log = (...args) => {
+  const first = args[0]
+  if (
+    typeof first === "string" &&
+    (first.startsWith("Closing session") ||
+      first.startsWith("Session error") ||
+      first.startsWith("Failed to decrypt"))
+  ) {
+    return
+  }
+  _consoleLog(...args)
+}
+
+// Append received messages to a small file so message handling can be
+// checked even when the console log has scrolled away.
+function logEvent(line) {
+  try {
+    fs.appendFileSync(
+      "events.log",
+      `${new Date().toISOString()} ${line}\n`
+    )
+  } catch {}
+}
+
 // ---- Connection state -------------------------------------------------
 // One socket, one pending reconnect at a time. The old code started a
 // new socket on every disconnect without closing the old one, which
@@ -242,6 +272,7 @@ async function handleMessage(msg) {
   const isGroup = jid.endsWith("@g.us")
 
   console.log("Incoming:", text.trim().toLowerCase())
+  logEvent(`IN ${jid} from ${ids[0] || "?"}: ${text.trim().slice(0, 120)}`)
 
   // Commands anyone can use
   if (command === ".menu") {
@@ -253,6 +284,7 @@ async function handleMessage(msg) {
     await sock.sendMessage(jid, {
       text: "🏓 Pong! Jentle is online."
     })
+    logEvent(`PONG_SENT to ${jid}`)
     return
   }
 
