@@ -98,9 +98,16 @@ async function getMetadata(jid) {
   const cached = metadataCache.get(jid)
   if (cached && Date.now() - cached.at < METADATA_TTL) return cached.data
 
-  const data = await sock.groupMetadata(jid)
-  metadataCache.set(jid, { at: Date.now(), data })
-  return data
+  try {
+    const data = await sock.groupMetadata(jid)
+    metadataCache.set(jid, { at: Date.now(), data })
+    return data
+  } catch (err) {
+    // A failed member-list lookup must not kill the message being
+    // handled. Callers treat null as "no admin information".
+    logEvent(`META_ERR ${jid}: ${err.message}`)
+    return null
+  }
 }
 
 function participantIds(participant) {
@@ -110,6 +117,7 @@ function participantIds(participant) {
 }
 
 function isGroupAdmin(metadata, ids) {
+  if (!metadata) return false
   return metadata.participants.some(
     p =>
       p.admin &&
@@ -248,6 +256,7 @@ async function startBot() {
           await handleMessage(msg)
         } catch (err) {
           console.log("Message error:", err.message)
+          logEvent(`ERR ${err.message}`)
         }
       }
     })
@@ -326,7 +335,12 @@ async function handleMessage(msg) {
   if (owner) return
 
   if (!metadata) metadata = await getMetadata(jid)
-  if (isGroupAdmin(metadata, ids)) return
+  if (isGroupAdmin(metadata, ids)) {
+    if (isLink(text) || isSpam(text) || isBadWord(text)) {
+      logEvent(`MOD_SKIP_ADMIN ${jid} from ${ids[0] || "?"}: ${text.trim().slice(0, 80)}`)
+    }
+    return
+  }
 
   const settings = getGroup(jid)
 
@@ -343,6 +357,7 @@ async function handleMessage(msg) {
 
   let warns = getWarnings(jid, senderKey) + 1
   setWarnings(jid, senderKey, warns)
+  logEvent(`MOD_ACT ${jid} warned ${senderKey} (${warns}/3) for: ${text.trim().slice(0, 80)}`)
 
   await sock.sendMessage(jid, {
     delete: {
