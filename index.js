@@ -127,6 +127,10 @@ async function startBot() {
       auth: state,
       logger: pino({ level: "silent" }),
       printQRInTerminal: false,
+      // Do not sync chat history on pairing: a fresh linked device is
+      // otherwise flooded with old messages it cannot decrypt, which
+      // buries new messages in "Bad MAC" errors for a long time.
+      syncFullHistory: false,
       browser: ["Ubuntu", "Chrome", "20.0.04"]
     })
 
