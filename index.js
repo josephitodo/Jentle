@@ -31,7 +31,7 @@ const { handleModeration } = require("./commands/moderation")
 const { handleAdmin } = require("./commands/admin")
 const { handleGroup } = require("./commands/group")
 
-const OWNER_NUMBER = "2348106184386"
+const OWNER_NUMBER = "2349120930019"
 
 const fs = require("fs")
 

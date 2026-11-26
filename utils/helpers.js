@@ -1,4 +1,4 @@
-const OWNER = "2348106184386"
+const OWNER = "2349120930019"
 
 const badWords = [
   "fuck",
