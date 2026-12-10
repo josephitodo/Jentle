@@ -1,9 +1,9 @@
-// PM2 process file for running Jentle on a server.
+// PM2 process file for running Seph on a server.
 // Start with:  pm2 start ecosystem.config.js
 module.exports = {
   apps: [
     {
-      name: "jentle",
+      name: "seph",
       script: "index.js",
       cwd: __dirname,
       autorestart: true,

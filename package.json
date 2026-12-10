@@ -1,15 +1,19 @@
 {
-  "name": "jentle-v2",
+  "name": "seph",
   "version": "2.0.0",
-  "description": "Jentle WhatsApp Group Management Bot",
+  "description": "Seph WhatsApp Group Management Bot",
   "main": "index.js",
   "scripts": {
     "start": "node index.js"
   },
   "author": "Joseph Itodo",
   "license": "MIT",
+  "engines": {
+    "node": "20.x"
+  },
   "dependencies": {
     "@whiskeysockets/baileys": "^6.7.21",
+    "mongodb": "^6.0.0",
     "pino": "^8.17.1"
   }
 }

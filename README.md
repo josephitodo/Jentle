@@ -1,6 +1,6 @@
-# Jentle
+# Seph
 
-Jentle is a WhatsApp Bot built with Baileys.  
+Seph is a WhatsApp Bot built with Baileys.  
 
 ### Features:
 - Auto-delete group messages with links (except admins)
