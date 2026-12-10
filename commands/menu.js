@@ -106,6 +106,15 @@ const TOTAL_COMMANDS = Object.values(CATEGORIES).reduce(
   0
 )
 
+// Unicode bold for headings, e.g. MODERATION -> 𝗠𝗢𝗗𝗘𝗥𝗔𝗧𝗜𝗢𝗡
+function bold(text) {
+  return text.replace(/[A-Z0-9]/g, (ch) => {
+    const code = ch.charCodeAt(0)
+    if (code >= 65 && code <= 90) return String.fromCodePoint(0x1d5d4 + code - 65)
+    return String.fromCodePoint(0x1d7ec + code - 48)
+  })
+}
+
 function header(msg) {
   const sender = msg ? senderIds(msg)[0] : ""
   const mention = sender ? `@${sender.split("@")[0]}` : "there"
@@ -113,27 +122,45 @@ function header(msg) {
   return {
     mentions: sender ? [sender] : [],
     lines: [
-      "╔══════════════════════╗",
-      "║        🤖 SEPH        ║",
-      "║  WhatsApp Group Bot  ║",
-      "╚══════════════════════╝",
-      "",
-      `👋 Hello ${mention}!`,
-      `📅 ${lagosDateTime()} (Lagos)`,
-      `⏱️ Uptime: ${formatDuration(process.uptime() * 1000)}`,
-      `⌨️ Prefix: .  •  Commands: ${TOTAL_COMMANDS}`
+      `╭━━━〔 🤖 ${bold("SEPH BOT")} 〕━━━╮`,
+      `┃ 👋 Hello ${mention}!`,
+      `┃ 📅 ${lagosDateTime()} (Lagos)`,
+      `┃ ⚡ Uptime: ${formatDuration(process.uptime() * 1000)}`,
+      `┃ 📊 Commands: ${TOTAL_COMMANDS} • Prefix: .`,
+      "╰━━━━━━━━━━━━━━━━━━╯"
     ]
   }
+}
+
+// Tree-style category block:
+//   ╭─❖ 🛡️ 𝗠𝗢𝗗𝗘𝗥𝗔𝗧𝗜𝗢𝗡
+//   ├── .antilink on/off
+//   └── .badwords
+//   ╰───────────────
+// With descriptions, each command gets a continuation line:
+//   ├── .antilink on/off
+//   │      Delete links from members
+function categoryBlock(category, withDescriptions) {
+  const [emoji, ...words] = category.title.split(" ")
+  const lines = [`╭─❖ ${emoji} ${bold(words.join(" "))}`]
+
+  category.commands.forEach(([command, description], index) => {
+    const last = index === category.commands.length - 1
+    lines.push(`${last ? "└──" : "├──"} ${command}`)
+    if (withDescriptions) {
+      lines.push(`${last ? " " : "│"}      ${description}`)
+    }
+  })
+
+  lines.push("╰───────────────")
+  return lines
 }
 
 function buildMainMenu(msg) {
   const { lines, mentions } = header(msg)
 
   for (const category of Object.values(CATEGORIES)) {
-    lines.push("", category.title)
-    for (const [command] of category.commands) {
-      lines.push(`  ${command}`)
-    }
+    lines.push("", ...categoryBlock(category, false))
   }
 
   lines.push(
@@ -151,12 +178,7 @@ function buildSubMenu(msg, key) {
   const category = CATEGORIES[key]
   const { lines, mentions } = header(msg)
 
-  lines.push("", category.title, "")
-  for (const [command, description] of category.commands) {
-    lines.push(`  ${command}`)
-    lines.push(`      ${description}`)
-  }
-
+  lines.push("", ...categoryBlock(category, true))
   lines.push("", "↩️ .menu for the full list", "", "👑 Seph by Joseph Itodo")
 
   return { text: lines.join("\n"), mentions }
